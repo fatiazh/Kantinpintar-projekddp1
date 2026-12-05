@@ -1,0 +1,32 @@
+id,jenis,nama,kios,harga,berat,berkuah,rasa,pedas,cepat_saji,cuaca,karbo,suhu,kategori_minum,tersedia
+1,makanan,Nasi Rames Ayam Goreng,Kios 1 (Warteg Bu Tini),15000,ya,tidak,asin,tidak,ya,hujan|panas,nasi,,,ya
+2,makanan,Nasi Telur Sayur,Kios 1 (Warteg Bu Tini),10000,ya,tidak,asin,tidak,ya,hujan|panas,nasi,,,ya
+3,makanan,Soto Ayam + Nasi,Kios 2 (Pak Kumis),13000,ya,ya,asin,tidak,ya,hujan,nasi,,,ya
+4,makanan,Bakso Urat,Kios 2 (Pak Kumis),14000,ya,ya,asin,tidak,ya,hujan,non-nasi,,,ya
+5,makanan,Mie Ayam Bakso,Kios 3 (Mie Ayam Pak Joko),15000,ya,ya,asin,tidak,tidak,hujan|panas,non-nasi,,,ya
+6,makanan,Mie Goreng Telur,Kios 3 (Mie Ayam Pak Joko),13000,ya,tidak,asin,tidak,tidak,panas,non-nasi,,,ya
+7,makanan,Ayam Geprek + Nasi,Kios 4 (Geprek Bu Rina),17000,ya,tidak,asin,ya,tidak,panas,nasi,,,ya
+8,makanan,Pecel Lele + Nasi,Kios 4 (Geprek Bu Rina),16000,ya,tidak,asin,ya,tidak,panas,nasi,,,ya
+9,makanan,Nasi Goreng Spesial,Kios 5 (Nasi Goreng Mas Aji),16000,ya,tidak,asin,tidak,tidak,hujan|panas,nasi,,,ya
+10,makanan,Kwetiau Goreng,Kios 5 (Nasi Goreng Mas Aji),17000,ya,tidak,asin,tidak,tidak,panas,non-nasi,,,ya
+11,makanan,Gado-gado,Kios 6 (Bu Sri),14000,ya,tidak,asin,tidak,ya,panas,non-nasi,,,ya
+12,makanan,Lontong Sayur,Kios 6 (Bu Sri),12000,ya,ya,asin,tidak,ya,hujan,non-nasi,,,ya
+13,makanan,Bubur Ayam,Kios 6 (Bu Sri),12000,ya,ya,asin,tidak,ya,hujan,non-nasi,,,ya
+14,makanan,Batagor,Kios 7 (Jajanan),10000,tidak,tidak,asin,tidak,tidak,hujan|panas,non-nasi,,,ya
+15,makanan,Siomay,Kios 7 (Jajanan),11000,tidak,tidak,asin,tidak,tidak,hujan|panas,non-nasi,,,ya
+16,makanan,Pisang Goreng (3 pcs),Kios 7 (Jajanan),6000,tidak,tidak,manis,tidak,tidak,hujan,non-nasi,,,ya
+17,makanan,Roti Bakar Cokelat,Kios 7 (Jajanan),10000,tidak,tidak,manis,tidak,tidak,hujan|panas,non-nasi,,,ya
+18,makanan,Cilok Kuah Pedas,Kios 7 (Jajanan),8000,tidak,ya,asin,ya,ya,hujan,non-nasi,,,ya
+19,makanan,Nasi Padang Ayam Pop,Kios 8 (RM Padang),24000,ya,tidak,asin,ya,ya,hujan|panas,nasi,,,ya
+20,makanan,Rice Bowl Chicken Teriyaki,Kios 8 (RM Padang),22000,ya,tidak,asin,tidak,tidak,panas,nasi,,,ya
+21,makanan,Ramen Instan Telur,Kios 8 (RM Padang),12000,ya,ya,asin,ya,tidak,hujan,non-nasi,,,ya
+22,makanan,Donat Kentang,Kios 7 (Jajanan),5000,tidak,tidak,manis,tidak,ya,hujan|panas,non-nasi,,,ya
+23,minuman,Es Teh Manis,Kios Minuman A,4000,,,,,,,,dingin,manis,ya
+24,minuman,Teh Hangat,Kios Minuman A,3000,,,,,,,,hangat,manis,ya
+25,minuman,Es Jeruk Peras,Kios Minuman A,6000,,,,,,,,dingin,segar,ya
+26,minuman,Lemon Tea,Kios Minuman A,7000,,,,,,,,dingin,segar,ya
+27,minuman,Pop Ice Cokelat,Kios Minuman B,7000,,,,,,,,dingin,manis,ya
+28,minuman,Kopi Susu Es,Kios Minuman B,10000,,,,,,,,dingin,kopi_susu,ya
+29,minuman,Kopi Hitam Panas,Kios Minuman B,6000,,,,,,,,hangat,kopi_susu,ya
+30,minuman,Jus Alpukat,Kios Minuman B,12000,,,,,,,,dingin,manis,ya
+31,minuman,Air Mineral 600ml,Kios 1 (Warteg Bu Tini),4000,,,,,,,,dingin,air,ya

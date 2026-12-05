@@ -1,0 +1,42 @@
+{
+  "Kios 1 (Warteg Bu Tini)": {
+    "buka": "06:30",
+    "tutup": "15:00"
+  },
+  "Kios 2 (Pak Kumis)": {
+    "buka": "07:00",
+    "tutup": "16:00"
+  },
+  "Kios 3 (Mie Ayam Pak Joko)": {
+    "buka": "07:00",
+    "tutup": "16:00"
+  },
+  "Kios 4 (Geprek Bu Rina)": {
+    "buka": "08:00",
+    "tutup": "17:00"
+  },
+  "Kios 5 (Nasi Goreng Mas Aji)": {
+    "buka": "08:00",
+    "tutup": "17:00"
+  },
+  "Kios 6 (Bu Sri)": {
+    "buka": "06:00",
+    "tutup": "14:00"
+  },
+  "Kios 7 (Jajanan)": {
+    "buka": "07:00",
+    "tutup": "17:00"
+  },
+  "Kios 8 (RM Padang)": {
+    "buka": "09:00",
+    "tutup": "18:00"
+  },
+  "Kios Minuman A": {
+    "buka": "07:00",
+    "tutup": "17:00"
+  },
+  "Kios Minuman B": {
+    "buka": "08:00",
+    "tutup": "18:00"
+  }
+}
