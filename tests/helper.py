@@ -20,4 +20,5 @@ def siapkan_data_sementara():
     config.FILE_KIOS = os.path.join(folder, "kios.json")
     config.FILE_USERS = os.path.join(folder, "users.json")
     config.FILE_PESANAN = os.path.join(folder, "pesanan.json")
+    config.FILE_CHAT = os.path.join(folder, "chat.json")
     return folder
