@@ -5,6 +5,7 @@ session_state untuk mengingat hasil, f-string.
 """
 import streamlit as st
 
+from bagian1_akun_data.tampilan import esc, karcis
 from bagian1_akun_data.util import rupiah
 from bagian2_menu_gacha.logika_gacha import PengacakMenu
 
@@ -88,9 +89,18 @@ def tampil(k):
 def _kartu_hasil(k, hasil, pengacak, filter_):
     s = st.session_state
     with st.container(border=True):
-        st.subheader(hasil.nama)
-        st.write(f"{rupiah(hasil.harga)}  |  " + " - ".join(hasil.label()))
-        st.caption(f"{hasil.kios}  \n{k.info_kios(hasil.kios)}")
+        st.markdown(
+            f"""
+            <div class="kp-card">
+                <span class="kp-badge-biru">{esc(hasil.kios)}</span>
+                <h4 style="margin:0.35rem 0;">{esc(hasil.nama)}</h4>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.write(" - ".join(esc(item) for item in hasil.label()))
+        st.caption(esc(k.info_kios(hasil.kios)))
+        karcis("Harga", rupiah(hasil.harga))
         porsi = st.number_input("Mau berapa porsi?", min_value=1, max_value=20, step=1,
                                 key="g_porsi", disabled=s["g_fix"])
         if s["g_fix"]:
@@ -118,8 +128,16 @@ def _kartu_hasil(k, hasil, pengacak, filter_):
         if minuman is not None:
             total = (hasil.harga + minuman.harga) * int(porsi)
             with st.container(border=True):
-                st.write(f"**{minuman.nama}** ({minuman.kios}) - {rupiah(minuman.harga)}")
-                st.write(f"Total paket {int(porsi)} porsi: **{rupiah(total)}**")
+                st.markdown(
+                    f"""
+                    <div class="kp-card">
+                        <span class="kp-badge-biru">{esc(minuman.kios)}</span>
+                        <h5 style="margin:0.35rem 0;">{esc(minuman.nama)}</h5>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                karcis(f"Total paket {int(porsi)} porsi", rupiah(total))
                 st.caption("Masih masuk budget" if total <= filter_["harga_maks"] * int(porsi)
                            else "Sedikit melewati budget")
                 if st.button("Tambah minuman ke keranjang" if s["g_fix"] else "Tambah paket ke keranjang",
