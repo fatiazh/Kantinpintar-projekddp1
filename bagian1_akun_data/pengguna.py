@@ -39,9 +39,12 @@ class Pengguna:
 
     @classmethod
     def dari_dict(cls, d):
-        """Pabrik objek: pilih kelas anak yang sesuai dengan `peran` di data."""
-        kelas = Penjual if d.get("peran") == "penjual" else Pembeli
-        return kelas(d["nama"], d["email"], d.get("npm"), d["salt"], d["hash"], d.get("bobot"))
+        if d.get("peran") == "penjual":
+            return Penjual(
+                d["nama"], d["email"], d.get("npm"), d["salt"], d["hash"],
+                d.get("bobot"), d.get("kios", ""),
+            )
+        return Pembeli(d["nama"], d["email"], d.get("npm"), d["salt"], d["hash"], d.get("bobot"))
 
 
 class Pembeli(Pengguna):
@@ -54,5 +57,24 @@ class Pembeli(Pengguna):
 class Penjual(Pengguna):
     PERAN = "penjual"
 
+    def __init__(self, nama, email, npm, salt, hash_pw, bobot=None, kios=""):
+        super().__init__(nama, email, npm, salt, hash_pw, bobot)
+        self.kios = (kios or "").strip()
+
+    def adalah_pengelola(self):
+        return self.kios == ""
+
+    def boleh_kelola(self, nama_kios):
+        if self.adalah_pengelola():
+            return True
+        return self.kios == (nama_kios or "").strip()
+
     def sapaan(self):
-        return f"Pemilik kantin: {self.nama}"
+        if self.adalah_pengelola():
+            return f"Pemilik kantin: {self.nama}"
+        return f"Penjual {self.kios}: {self.nama}"
+
+    def ke_dict(self):
+        data = super().ke_dict()
+        data["kios"] = self.kios
+        return data

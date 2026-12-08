@@ -94,3 +94,46 @@ class Autentikasi:
             if u.email == email:
                 u.bobot = dict(bobot)
         self._simpan(daftar)
+
+    def kios_sudah_ada_pemilik(self, nama_kios):
+        target = nama_kios.strip().lower()
+        for u in self._muat():
+            if u.PERAN == "penjual" and u.kios.strip().lower() == target:
+                return True
+        return False
+
+    def daftar_penjual(self, nama, email, nama_kios, kode_undangan, password, ulang):
+        daftar = self._muat()
+        error = []
+        email_bersih = email.strip().lower()
+        kios_bersih = nama_kios.strip()
+
+        if nama.strip() == "":
+            error.append("Nama penjual wajib diisi.")
+        if "@" not in email_bersih or email_bersih.startswith("@"):
+            error.append("Format email tidak valid.")
+        if kios_bersih == "":
+            error.append("Nama kios wajib diisi.")
+        elif self.kios_sudah_ada_pemilik(kios_bersih):
+            error.append(f"Kios '{kios_bersih}' sudah dikelola penjual lain.")
+        if kode_undangan.strip() != config.KODE_UNDANGAN_PENJUAL:
+            error.append("Kode undangan penjual salah.")
+        if len(password) < config.MIN_PASSWORD:
+            error.append(f"Password minimal {config.MIN_PASSWORD} karakter.")
+        if password != ulang:
+            error.append("Password dan ulangi password tidak sama.")
+        for u in daftar:
+            if u.email == email_bersih:
+                error.append("Email sudah terdaftar.")
+
+        if error:
+            return error
+
+        salt = secrets.token_hex(8)
+        penjual = Penjual(
+            nama=nama.strip(), email=email_bersih, npm=None, salt=salt,
+            hash_pw=Pengguna.buat_hash(password, salt), kios=kios_bersih,
+        )
+        daftar.append(penjual)
+        self._simpan(daftar)
+        return []

@@ -5,7 +5,7 @@ try/except (jam salah), OOP (memakai objek MenuItem dan KatalogMenu).
 """
 from datetime import datetime
 
-import streamlit as st
+import streamlit as st  # type: ignore[import-not-found]
 
 from bagian1_akun_data.util import rupiah
 from bagian2_menu_gacha.model_menu import MenuItem
@@ -14,7 +14,7 @@ from bagian2_menu_gacha.model_menu import MenuItem
 def tampil_menu(k):
     st.header("Kelola Menu")
     tab_ubah, tab_tambah = st.tabs(["Ubah / hapus", "Tambah menu"])
-    menu = k.katalog.menu
+    menu = k.katalog.menu_milik(k.user)
 
     with tab_ubah:
         if len(menu) == 0:
@@ -39,6 +39,12 @@ def tampil_menu(k):
         nama = st.text_input("Nama menu", key="tambah_nama")
         daftar_kios = sorted(k.katalog.kios) + ["(kios baru)"]
         kios = st.selectbox("Kios", daftar_kios, key="tambah_kios")
+        if not k.user.adalah_pengelola():
+            kios = k.user.kios
+            st.text_input("Kios", value=kios, disabled=True, key="tambah_kios_kunci")
+        else:
+            daftar_kios = sorted(k.katalog.kios) + ["(kios baru)"]
+            kios = st.selectbox("Kios", daftar_kios, key="tambah_kios")
         if kios == "(kios baru)":
             kios = st.text_input("Nama kios baru", placeholder="Kios 9 (Bu Ani)", key="tambah_kios_baru")
         harga = st.number_input("Harga (Rp)", min_value=500, max_value=200000, value=10000,
@@ -75,14 +81,14 @@ def tampil_kios(k):
     st.header("Kios, jam buka & antrean")
     antrean = k.manajer.antrean()
     baris = []
-    for nama in sorted(k.katalog.kios):
+    for nama in sorted(k.katalog.kios_milik(k.user)):
         kios = k.katalog.kios[nama]
         baris.append({"Kios": nama, "Buka": kios.buka, "Tutup": kios.tutup,
                       "Status": k.status_kios(nama), "Antrean": antrean.get(nama, 0)})
     st.dataframe(baris, hide_index=True)
 
     st.subheader("Ubah jam buka")
-    nama = st.selectbox("Pilih kios", sorted(k.katalog.kios), key="jam_kios")
+    nama = st.selectbox("Pilih kios", sorted(k.katalog.kios_milik(k.user)), key="jam_kios")
     kios = k.katalog.kios[nama]
     kiri, kanan = st.columns(2)
     buka = kiri.time_input("Jam buka", value=datetime.strptime(kios.buka, "%H:%M").time(),

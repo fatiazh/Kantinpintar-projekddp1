@@ -81,3 +81,11 @@ def muat_pesanan_file():
 
 def simpan_pesanan_file(data):
     tulis_json(config.FILE_PESANAN, data)
+
+
+def muat_chat_file():
+    return baca_json(config.FILE_CHAT, [])
+
+
+def simpan_chat_file(daftar):
+    tulis_json(config.FILE_CHAT, daftar)
