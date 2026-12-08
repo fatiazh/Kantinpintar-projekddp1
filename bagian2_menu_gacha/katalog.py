@@ -59,6 +59,14 @@ class KatalogMenu:
         return (min(harga), max(harga))                    # tuple
 
     # ---- ubah data (dipakai penjual) ----
+    def kios_milik(self, user):
+        """Daftar kios yang boleh dikelola oleh user."""
+        return sorted(nama for nama in self.kios if user.boleh_kelola(nama))
+
+    def menu_milik(self, user):
+        """Daftar menu yang boleh dikelola oleh user."""
+        return [m for m in self.menu if user.boleh_kelola(m.kios)]
+
     def id_baru(self):
         terbesar = 0
         for m in self.menu:
