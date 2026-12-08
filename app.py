@@ -6,7 +6,9 @@ Materi DDP 1: OOP (class Konteks), fungsi, dictionary, list, if/else.
 File ini menyambungkan tiga bagian:
   Bagian 1 (akun/data) + Bagian 2 (menu/gacha) + Bagian 3 (pesanan/pembayaran).
 """
-import streamlit as st
+
+import streamlit as st  # type: ignore[reportMissingImports]
+
 
 from bagian1_akun_data import halaman_kelola, halaman_login, notifikasi
 from bagian1_akun_data.autentikasi import Autentikasi
@@ -14,6 +16,7 @@ from bagian2_menu_gacha import halaman_gacha, halaman_katalog, halaman_kios
 from bagian2_menu_gacha.katalog import KatalogMenu
 from bagian3_pesanan_bayar import halaman_dashboard, halaman_keranjang, halaman_pesanan_saya
 from bagian3_pesanan_bayar.manajer_pesanan import ManajerPesanan
+from bagian1_akun_data.tampilan import pasang_tema
 
 
 class Konteks:
@@ -53,23 +56,33 @@ class Konteks:
         st.session_state["_pindah"] = st.session_state["_judul"][kunci]
         st.rerun()
 
+    def kios_buka(self, nama_kios):
+        kios = self.katalog.kios.get(nama_kios)
+        return False if kios is None else kios.sedang_buka()
+
 
 def daftar_halaman(user):
     """List of (kunci, judul di menu, fungsi halaman) sesuai peran."""
     if user.PERAN == "penjual":
         return [("dashboard", "Pesanan", halaman_dashboard.tampil),
                 ("kelola_menu", "Kelola menu", halaman_kelola.tampil_menu),
-                ("kelola_kios", "Kios & jam", halaman_kelola.tampil_kios)]
+                ("kelola_kios", "Kios & jam", halaman_kelola.tampil_kios),
+                ("chat", "Chat Pembeli", halaman_chat.tampil)]
     return [("gacha", "Gacha", halaman_gacha.tampil),
             ("menu", "Menu", halaman_katalog.tampil),
             ("kios", "Kios", halaman_kios.tampil),
             ("keranjang", "Keranjang", halaman_keranjang.tampil),
-            ("pesanan", "Pesanan", halaman_pesanan_saya.tampil)]
+            ("pesanan", "Pesanan", halaman_pesanan_saya.tampil),
+            ("chat", "Chat Kios", halaman_chat.tampil)]
 
 
 user = st.session_state.get("user")
-st.set_page_config(page_title="Kantin Pintar", page_icon="🍱",
-                   layout="wide" if user is not None and user.PERAN == "penjual" else "centered")
+st.set_page_config(
+    page_title="Kantin Pintar",
+    page_icon="🍱", # sesuaikan dengan icon bawaanmu
+    layout="wide"
+)
+pasang_tema()
 st.markdown("""<style>
 .stButton>button,.stFormSubmitButton>button{width:100%;min-height:2.6rem;}
 .block-container{padding:1.2rem 1rem 3rem 1rem;}
