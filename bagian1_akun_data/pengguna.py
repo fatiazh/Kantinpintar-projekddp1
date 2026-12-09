@@ -1,13 +1,4 @@
-"""pengguna.py - Kelas-kelas pengguna (OOP).   PIC: Orang 1
-
-Materi DDP 1: OOP -> class, __init__, atribut, method, inheritance (pewarisan),
-overriding, @classmethod, @staticmethod; hashing password dengan hashlib.
-
-        Pengguna  (kelas induk)
-        /       \\
-   Pembeli     Penjual   (kelas anak: mewarisi semua isi Pengguna)
-"""
-
+"""pengguna.py - Kelas Pengguna, Pembeli, & Penjual (terisolasi 1 kios per penjual).   PIC: Orang 1"""
 import hashlib
 
 from bagian1_akun_data import config
@@ -62,9 +53,10 @@ class Pembeli(Pengguna):
         return f"Halo, {self.nama} (NPM {self.npm})"
 
     def tambah_bobot(self, daftar_tag, nilai):
+        batas = getattr(config, "BATAS_BOBOT", 5.0)
         for tag in daftar_tag:
             baru = self.bobot.get(tag, 0.0) + nilai
-            self.bobot[tag] = max(-config.BATAS_BOBOT, min(config.BATAS_BOBOT, baru))
+            self.bobot[tag] = max(-batas, min(batas, baru))
 
 
 class Penjual(Pengguna):
