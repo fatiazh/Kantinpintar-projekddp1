@@ -11,11 +11,11 @@
   },
   {
     "peran": "pembeli",
-    "nama": "cia",
-    "email": "abcd@ui.ac.id",
-    "npm": "0000000000",
-    "salt": "e567f4999041943b",
-    "hash": "5637b6d9409a8a122fbb70a8ffa870ee7eba435c11e0160c3151dd01a4b2a0fa",
+    "nama": "Budi Santoso",
+    "email": "mahasiswa@ui.ac.id",
+    "npm": "2406123456",
+    "salt": "a04fd84a9ccf45c2",
+    "hash": "877f3f1e5efca4ad3aa04b89a93de7944b968af830cd34e8ad6360188bd0cb26",
     "bobot": {}
   }
 ]

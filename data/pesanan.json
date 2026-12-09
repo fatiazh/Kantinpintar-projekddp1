@@ -1,0 +1,78 @@
+{
+  "pesanan": [
+    {
+      "id": "PO-0001",
+      "email": "123@ui.ac.id",
+      "npm": "1234567891",
+      "nama": "123",
+      "items": [
+        {
+          "id_menu": 29,
+          "nama": "Kopi Hitam Panas",
+          "kios": "Kios Minuman B",
+          "harga": 6000,
+          "qty": 1
+        },
+        {
+          "id_menu": 25,
+          "nama": "Es Jeruk Peras",
+          "kios": "Kios Minuman A",
+          "harga": 6000,
+          "qty": 1
+        }
+      ],
+      "metode": "qris",
+      "slot": "Secepatnya",
+      "catatan": "",
+      "bayar": "tunggu",
+      "status": "baru",
+      "waktu": "2026-12-09 15:10"
+    },
+    {
+      "id": "PO-0002",
+      "email": "123@ui.ac.id",
+      "npm": "1234567891",
+      "nama": "123",
+      "items": [
+        {
+          "id_menu": 31,
+          "nama": "Air Mineral 600ml",
+          "kios": "Kios 1 (Warteg Bu Tini)",
+          "harga": 4000,
+          "qty": 1
+        },
+        {
+          "id_menu": 2,
+          "nama": "Nasi Telur Sayur",
+          "kios": "Kios 1 (Warteg Bu Tini)",
+          "harga": 10000,
+          "qty": 1
+        }
+      ],
+      "metode": "qris",
+      "slot": "Secepatnya",
+      "catatan": "",
+      "bayar": "lunas",
+      "status": "selesai",
+      "waktu": "2026-12-09 21:33"
+    }
+  ],
+  "notif": [
+    {
+      "untuk": "123@ui.ac.id",
+      "teks": "Pembayaran PO-0002 dikonfirmasi penjual."
+    },
+    {
+      "untuk": "123@ui.ac.id",
+      "teks": "Pesanan PO-0002 sekarang: diproses."
+    },
+    {
+      "untuk": "123@ui.ac.id",
+      "teks": "Pesanan PO-0002 sekarang: siap diambil."
+    },
+    {
+      "untuk": "123@ui.ac.id",
+      "teks": "Pesanan PO-0002 sekarang: selesai."
+    }
+  ]
+}

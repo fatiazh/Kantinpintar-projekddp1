@@ -5,3 +5,7 @@ __pycache__/
 venv/
 .env
 .streamlit/secrets.toml
+
+# Abaikan file screenshot bukti bayar sementara, tapi pertahankan foldernya
+data/bukti_bayar/*
+!data/bukti_bayar/.gitkeep
