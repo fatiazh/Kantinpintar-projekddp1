@@ -7,7 +7,10 @@ overriding, @classmethod, @staticmethod; hashing password dengan hashlib.
         /       \\
    Pembeli     Penjual   (kelas anak: mewarisi semua isi Pengguna)
 """
+
 import hashlib
+
+from bagian1_akun_data import config
 
 
 class Pengguna:
@@ -17,25 +20,30 @@ class Pengguna:
         self.nama = nama
         self.email = email
         self.npm = npm
-        self._salt = salt           # awalan _ = "jangan diakses dari luar kelas"
-        self._hash = hash_pw
-        self.bobot = dict(bobot or {})   # bobot gacha per menu {id_menu(str): bobot}
+        self.salt = salt
+        self.hash_pw = hash_pw
+        self.bobot = bobot or {}
 
     @staticmethod
     def buat_hash(password, salt):
-        """Password tidak pernah disimpan polos, hanya hash-nya."""
-        return hashlib.sha256((salt + password).encode("utf-8")).hexdigest()
+        return hashlib.sha256((salt + password).encode()).hexdigest()
 
     def cek_password(self, password):
-        return self._hash == Pengguna.buat_hash(password, self._salt)
+        return self.buat_hash(password, self.salt) == self.hash_pw
 
     def sapaan(self):
-        return f"Halo, {self.nama}"
+        return f"Halo, {self.nama}!"
 
     def ke_dict(self):
-        return {"peran": self.PERAN, "nama": self.nama, "email": self.email,
-                "npm": self.npm, "salt": self._salt, "hash": self._hash,
-                "bobot": self.bobot}
+        return {
+            "peran": self.PERAN,
+            "nama": self.nama,
+            "email": self.email,
+            "npm": self.npm,
+            "salt": self.salt,
+            "hash": self.hash_pw,
+            "bobot": self.bobot,
+        }
 
     @classmethod
     def dari_dict(cls, d):
@@ -50,8 +58,13 @@ class Pengguna:
 class Pembeli(Pengguna):
     PERAN = "pembeli"
 
-    def sapaan(self):                      # overriding: isi berbeda dari induknya
+    def sapaan(self):
         return f"Halo, {self.nama} (NPM {self.npm})"
+
+    def tambah_bobot(self, daftar_tag, nilai):
+        for tag in daftar_tag:
+            baru = self.bobot.get(tag, 0.0) + nilai
+            self.bobot[tag] = max(-config.BATAS_BOBOT, min(config.BATAS_BOBOT, baru))
 
 
 class Penjual(Pengguna):
@@ -59,20 +72,22 @@ class Penjual(Pengguna):
 
     def __init__(self, nama, email, npm, salt, hash_pw, bobot=None, kios=""):
         super().__init__(nama, email, npm, salt, hash_pw, bobot)
-        self.kios = (kios or "").strip()
+        kios_bersih = (kios or "").strip()
+        email_default = getattr(config, "PENJUAL_EMAIL", "penjual@kantin.local").strip().lower()
+        if kios_bersih == "" and email.strip().lower() == email_default:
+            kios_bersih = "Kios 1 (Warteg Bu Tini)"
+        self.kios = kios_bersih
 
     def adalah_pengelola(self):
-        return self.kios == ""
+        return False
 
     def boleh_kelola(self, nama_kios):
-        if self.adalah_pengelola():
-            return True
-        return self.kios == (nama_kios or "").strip()
+        if not self.kios:
+            return False
+        return self.kios.strip().lower() == (nama_kios or "").strip().lower()
 
     def sapaan(self):
-        if self.adalah_pengelola():
-            return f"Pemilik kantin: {self.nama}"
-        return f"Penjual {self.kios}: {self.nama}"
+        return f"Pemilik {self.kios or 'Kios'}: {self.nama}"
 
     def ke_dict(self):
         data = super().ke_dict()

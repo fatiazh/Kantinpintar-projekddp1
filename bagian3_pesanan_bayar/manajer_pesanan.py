@@ -9,8 +9,8 @@ Notifikasi = daftar {"untuk": "penjual" / email_pembeli, "teks": "..."} di file 
 Notifikasi "diambil" (dibaca lalu dihapus) oleh aplikasi yang sedang terbuka.
 """
 from bagian1_akun_data import penyimpanan
-from bagian3_pesanan_bayar.model_pesanan import Pesanan, ItemPesanan
 from bagian1_akun_data.util import rupiah
+from bagian3_pesanan_bayar.model_pesanan import ItemPesanan, Pesanan
 
 
 class ManajerPesanan:
@@ -20,8 +20,7 @@ class ManajerPesanan:
         return [Pesanan.dari_dict(d) for d in data["pesanan"]], data["notif"]
 
     def _simpan(self, daftar, notif):
-        penyimpanan.simpan_pesanan_file(
-            {"pesanan": [p.ke_dict() for p in daftar], "notif": notif})
+        penyimpanan.simpan_pesanan_file({"pesanan": [p.ke_dict() for p in daftar], "notif": notif})
 
     def semua(self):
         """Semua pesanan, TERBARU di atas."""
@@ -31,6 +30,13 @@ class ManajerPesanan:
     def milik(self, email):
         return [p for p in self.semua() if p.email == email]
 
+    def untuk_penjual(self, user):
+        """Filter pesanan yang melibatkan kios milik penjual yang sedang login."""
+        return [
+            p for p in self.semua()
+            if any(user.boleh_kelola(kios) for kios in p.kios_terlibat())
+        ]
+
     def cari(self, id_pesanan):
         for p in self.semua():
             if p.id == id_pesanan:
@@ -38,40 +44,51 @@ class ManajerPesanan:
         return None
 
     # ---- buat pesanan ----
-    def buat(self, user, keranjang, katalog, metode, slot, catatan=""):
-        """keranjang = {id_menu: jumlah}. Return (pesanan, pesan_error).
-        Harga selalu dihitung ulang dari katalog (bukan dari layar) agar tidak bisa dimanipulasi."""
+    def buat(self, user, keranjang, katalog, metode, slot, catatan="", cek_jam_buka=False):
+        """keranjang = {id_menu: jumlah}. Return (pesanan, pesan_error)."""
         if user.PERAN != "pembeli":
             return None, "Hanya akun mahasiswa yang bisa memesan."
         if metode not in Pesanan.METODE:
             return None, "Metode pembayaran tidak valid."
+
         items = []
         for id_menu, qty in keranjang.items():
             menu = katalog.cari_id(id_menu)
             if menu is None or not menu.tersedia:
                 return None, f"Menu #{id_menu} sedang tidak tersedia."
+            if cek_jam_buka:
+                kios_obj = katalog.kios.get(menu.kios)
+                if kios_obj is not None and not kios_obj.sedang_buka():
+                    return None, f"Maaf, {menu.kios} sedang TUTUP dan tidak menerima pesanan."
             if qty >= 1:
                 items.append(ItemPesanan(menu.id, menu.nama, menu.kios, menu.harga, qty))
+
         if len(items) == 0:
             return None, "Keranjang masih kosong."
 
         daftar, notif = self._muat()
         nomor = len(daftar) + 1
-        pesanan = Pesanan(f"PO-{nomor:04d}", user.email, user.npm, user.nama,
-                          items, metode, slot, catatan.strip())
+        pesanan = Pesanan(
+            f"PO-{nomor:04d}", user.email, user.npm, user.nama,
+            items, metode, slot, catatan.strip(),
+        )
         daftar.append(pesanan)
-        notif.append({"untuk": "penjual",
-                      "teks": f"Pesanan baru {pesanan.id} dari {user.nama} ({user.npm}) - "
-                              f"{rupiah(pesanan.total())} via {metode.upper()}"})
+        notif.append({
+            "untuk": "penjual",
+            "teks": f"Pesanan baru {pesanan.id} dari {user.nama} ({user.npm}) - "
+                    f"{rupiah(pesanan.total())} via {metode.upper()}",
+        })
         self._simpan(daftar, notif)
         return pesanan, ""
 
     # ---- pola umum: cari pesanan lalu jalankan aksi ----
-    def _ubah(self, id_pesanan, aksi):
+    def _ubah(self, id_pesanan, aksi, user=None):
         """aksi(pesanan, notif) -> (ok, pesan). Disimpan hanya kalau ok."""
         daftar, notif = self._muat()
         for p in daftar:
             if p.id == id_pesanan:
+                if user is not None and not any(user.boleh_kelola(k) for k in p.kios_terlibat()):
+                    return False, "Anda tidak punya hak mengelola pesanan kios lain."
                 ok, pesan = aksi(p, notif)
                 if ok:
                     self._simpan(daftar, notif)
@@ -84,13 +101,15 @@ class ManajerPesanan:
             if p.metode != "qris" or p.bayar != "belum" or p.status == "dibatalkan":
                 return False, "Pesanan ini tidak bisa ditandai sudah bayar."
             p.bayar = "tunggu"
-            notif.append({"untuk": "penjual",
-                          "teks": f"{p.nama} ({p.npm}) SUDAH BAYAR QRIS {p.id} - "
-                                  f"{rupiah(p.total())}. Cek & konfirmasi!"})
+            notif.append({
+                "untuk": "penjual",
+                "teks": f"{p.nama} ({p.npm}) SUDAH BAYAR QRIS {p.id} - "
+                        f"{rupiah(p.total())}. Cek & konfirmasi!",
+            })
             return True, "Menunggu konfirmasi penjual."
         return self._ubah(id_pesanan, aksi)
 
-    def konfirmasi_bayar(self, id_pesanan):
+    def konfirmasi_bayar(self, id_pesanan, user=None):
         """Penjual memastikan uang QRIS masuk / menerima tunai."""
         def aksi(p, notif):
             if p.bayar == "lunas" or p.status == "dibatalkan":
@@ -98,9 +117,9 @@ class ManajerPesanan:
             p.bayar = "lunas"
             notif.append({"untuk": p.email, "teks": f"Pembayaran {p.id} dikonfirmasi penjual."})
             return True, f"{p.id} lunas."
-        return self._ubah(id_pesanan, aksi)
+        return self._ubah(id_pesanan, aksi, user=user)
 
-    def ubah_status(self, id_pesanan):
+    def ubah_status(self, id_pesanan, user=None):
         """Naikkan status ke tahap berikutnya. 'selesai' hanya boleh kalau sudah lunas."""
         def aksi(p, notif):
             berikut = p.status_berikutnya()
@@ -111,9 +130,9 @@ class ManajerPesanan:
             p.status = berikut
             notif.append({"untuk": p.email, "teks": f"Pesanan {p.id} sekarang: {berikut}."})
             return True, f"{p.id} -> {berikut}"
-        return self._ubah(id_pesanan, aksi)
+        return self._ubah(id_pesanan, aksi, user=user)
 
-    def batalkan(self, id_pesanan, oleh):
+    def batalkan(self, id_pesanan, oleh, user=None):
         """oleh = 'pembeli' (hanya jika masih baru & belum bayar) atau 'penjual'."""
         def aksi(p, notif):
             if not p.aktif():
@@ -126,7 +145,7 @@ class ManajerPesanan:
             else:
                 notif.append({"untuk": p.email, "teks": f"Pesanan {p.id} dibatalkan oleh penjual."})
             return True, f"{p.id} dibatalkan."
-        return self._ubah(id_pesanan, aksi)
+        return self._ubah(id_pesanan, aksi, user=user if oleh == "penjual" else None)
 
     # ---- notifikasi ----
     def ambil_notif(self, peran, email=None):

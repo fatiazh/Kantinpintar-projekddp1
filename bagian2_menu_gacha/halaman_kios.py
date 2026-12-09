@@ -1,67 +1,115 @@
-"""halaman_kios.py - Daftar kios, jam buka, antrean, menu kios, dan tombol Chat Kios.   PIC: Orang 2"""
+"""halaman_kios.py - Direktori Kios dengan Tab Status, Menu Unggulan, & Tombol Pre-Order.   PIC: Orang 2"""
 import streamlit as st
 
-from bagian1_akun_data.tampilan import banner, esc, karcis
+from bagian1_akun_data.tampilan import banner, esc
 from bagian1_akun_data.util import rupiah
 
 
-@st.fragment(run_every=5)
-def tampil_isi(k):
-    s = st.session_state
-    daftar = k.katalog.daftar_kios()
-    if s.get("kios_aktif") not in daftar:
-        s["kios_aktif"] = None
-
-    if s["kios_aktif"] is None:
-        st.caption("Pilih kios untuk melihat menu atau mulai chat dengan penjual.")
-        for nama in daftar:
-            termurah, termahal = k.katalog.rentang_harga(nama)
-            jumlah = len(k.katalog.menu_di_kios(nama))
-            status = k.status_kios(nama)
-            badge = "kp-badge-biru" if status == "BUKA" else "kp-badge-merah"
-            antre = k.manajer.antrean().get(nama, 0)
-
-            st.markdown(
-                f'<div class="kp-card"><span class="{badge}">{esc(status)}</span> '
-                f'<strong style="font-size:1.05rem;">{esc(nama)}</strong><br>'
-                f'<small>{jumlah} menu | {rupiah(termurah)} - {rupiah(termahal)} | '
-                f'Jam {esc(k.katalog.kios[nama].jam_teks())}</small></div>',
-                unsafe_allow_html=True,
-            )
-            karcis("Antrean", f"{antre} pesanan")
-            c1, c2 = st.columns(2)
-            if c1.button("Buka Menu Kios", type="primary", key=f"buka_{nama}"):
-                s["kios_aktif"] = nama
-                st.rerun(scope="fragment")
-            if c2.button("Chat Kios", key=f"chat_kios_{nama}"):
-                s["chat_kios_tujuan"] = nama
-                k.pindah_halaman("chat")
-        return
-
-    nama = s["kios_aktif"]
-    nav1, nav2 = st.columns(2)
-    if nav1.button("Kembali ke semua kios", key="kios_kembali"):
-        s["kios_aktif"] = None
-        st.rerun(scope="fragment")
-    if nav2.button(f"Chat dengan {nama}", type="primary", key="kios_chat_detail"):
-        s["chat_kios_tujuan"] = nama
+def _detail_kios(k, nama):
+    buka = k.kios_buka(nama)
+    badge = (
+        '<span class="kp-badge-biru">BUKA SEKARANG</span>'
+        if buka
+        else '<span class="kp-badge-merah">SEDANG TUTUP</span>'
+    )
+    c_back, c_chat = st.columns([1, 1])
+    if c_back.button("<- Kembali ke Daftar Kios", type="secondary", key="kios_back"):
+        st.session_state["kios_aktif"] = None
+        st.rerun()
+    if c_chat.button(f"Chat {nama}", type="primary", key="kios_detail_chat"):
+        st.session_state["chat_kios_tujuan"] = nama
         k.pindah_halaman("chat")
 
-    st.subheader(nama)
-    st.write(k.info_kios(nama))
-    if not k.katalog.kios[nama].sedang_buka():
-        st.warning("Kios sedang tutup. Kamu tetap bisa PO untuk jadwal ambil berikutnya.")
+    st.markdown(f"{badge} &nbsp; **{k.info_kios(nama)}**", unsafe_allow_html=True)
+    if not buka:
+        st.error("Kios ini sedang TUTUP sehingga tombol pemesanan dinonaktifkan.")
 
-    for m in k.katalog.menu_di_kios(nama):
-        with st.container(border=True):
-            kiri, kanan = st.columns([3, 1])
-            kiri.markdown(f"**{m.nama}**")
-            kiri.caption(" - ".join(m.label()))
-            kanan.markdown(f"**{rupiah(m.harga)}**")
-            if kanan.button("Tambah", type="primary", key=f"kios_tambah_{m.id}"):
-                k.tambah_ke_keranjang(m, 1)
+    menu_kios = k.katalog.menu_di_kios(nama)
+    kolom = st.columns(3)
+    for idx, m in enumerate(menu_kios):
+        with kolom[idx % 3]:
+            with st.container(border=True):
+                st.markdown(f"#### {m.nama}")
+                st.caption(" • ".join(m.label()) if m.label() else "Menu andalan kios")
+                st.markdown(f"### {rupiah(m.harga)}")
+                if buka:
+                    if st.button("+ Pre-Order", type="primary", key=f"kd_po_{m.id}"):
+                        k.tambah_ke_keranjang(m, 1)
+                else:
+                    st.button("Tutup", disabled=True, key=f"kd_tutup_{m.id}")
+
+
+def _grid_kios(k, daftar_nama, antrean, prefix):
+    if not daftar_nama:
+        st.info("Tidak ada kios pada tab ini.")
+        return
+
+    kolom = st.columns(3)
+    for idx, nama in enumerate(daftar_nama):
+        kios = k.katalog.kios[nama]
+        buka = k.kios_buka(nama)
+        jml_antre = antrean.get(nama, 0)
+        unggulan = k.katalog.menu_di_kios(nama)[:3]
+
+        badge_buka = (
+            '<span class="kp-badge-biru">BUKA</span>'
+            if buka
+            else '<span class="kp-badge-merah">TUTUP</span>'
+        )
+        badge_antre = (
+            f'<span class="kp-badge-kuning">Antrean: {jml_antre}</span>'
+            if jml_antre <= 2
+            else f'<span class="kp-badge-merah">Ramai: {jml_antre} antrean</span>'
+        )
+
+        baris_menu = "".join(
+            f'<div class="kp-unggulan-row"><span>{esc(m.nama)}</span><strong>{esc(rupiah(m.harga))}</strong></div>'
+            for m in unggulan
+        ) or '<div class="kp-unggulan-row"><span>Belum ada menu</span></div>'
+
+        with kolom[idx % 3]:
+            with st.container(border=True):
+                st.markdown(f"{badge_buka} {badge_antre}", unsafe_allow_html=True)
+                st.markdown(f"#### {nama}")
+                st.caption(f"Jam Operasional: {kios.jam_teks()} WIB")
+                st.markdown(
+                    f'<div class="kp-unggulan"><div style="font-size:0.72rem;font-weight:800;color:#64748B;margin-bottom:0.25rem;">MENU UNGGULAN</div>{baris_menu}</div>',
+                    unsafe_allow_html=True,
+                )
+                b1, b2 = st.columns(2)
+                if b1.button("Lihat Menu", type="primary" if buka else "secondary", key=f"{prefix}_lihat_{nama}"):
+                    st.session_state["kios_aktif"] = nama
+                    st.rerun()
+                if b2.button("Chat Kios", type="secondary", key=f"{prefix}_chat_{nama}"):
+                    st.session_state["chat_kios_tujuan"] = nama
+                    k.pindah_halaman("chat")
 
 
 def tampil(k):
-    banner("Katalog Kios", "Cek jam buka, antrean langsung, dan hubungi kios.", "Pembeli")
-    tampil_isi(k)
+    banner(
+        "Daftar Kios Kantin",
+        "Jelajahi stan resmi kantin kampus, cek antrean secara langsung, dan pesan lebih awal.",
+        "Mahasiswa",
+    )
+
+    if st.session_state.get("kios_aktif") in k.katalog.kios:
+        _detail_kios(k, st.session_state["kios_aktif"])
+        return
+
+    antrean = k.manajer.antrean()
+    semua = sorted(k.katalog.kios)
+    buka_list = [n for n in semua if k.kios_buka(n)]
+    tutup_list = [n for n in semua if not k.kios_buka(n)]
+
+    tab1, tab2, tab3 = st.tabs([
+        f"Semua Kios ({len(semua)})",
+        f"Sedang Buka ({len(buka_list)})",
+        f"Sedang Tutup ({len(tutup_list)})",
+    ])
+
+    with tab1:
+        _grid_kios(k, semua, antrean, "semua")
+    with tab2:
+        _grid_kios(k, buka_list, antrean, "buka")
+    with tab3:
+        _grid_kios(k, tutup_list, antrean, "tutup")
