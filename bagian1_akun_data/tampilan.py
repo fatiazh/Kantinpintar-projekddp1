@@ -62,13 +62,21 @@ def pasang_tema():
             background-color: #EEF2F6 !important;
             color: #0F172A !important;
         }
-        [data-testid="stHeader"] {
-            background-color: rgba(238, 242, 246, 0.9) !important;
-            backdrop-filter: blur(8px);
+        [data-testid="stHeader"],
+        header[data-testid="stHeader"] {
+            background: transparent !important;
+            box-shadow: none !important;
         }
-        .block-container {
-            padding: 1.25rem 1.5rem 3rem 1.5rem;
+        .block-container,
+        [data-testid="stMainBlockContainer"] {
+            padding: 4.25rem 1.5rem 3rem 1.5rem !important;
             max-width: 1280px;
+        }
+        @media (max-width: 768px) {
+            .block-container,
+            [data-testid="stMainBlockContainer"] {
+                padding: 3.85rem 0.9rem 2.5rem 0.9rem !important;
+            }
         }
 
         /* Sidebar Putih Bersih */
