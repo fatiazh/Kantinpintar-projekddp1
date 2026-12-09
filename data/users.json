@@ -1,0 +1,21 @@
+[
+  {
+    "peran": "penjual",
+    "nama": "Pemilik Kantin",
+    "email": "penjual@kantin.local",
+    "npm": null,
+    "salt": "aa78610726010e06",
+    "hash": "d68b8d2e8cd432704e9c13a4db94283748267b7b405a1c345fe4516d8a21b6be",
+    "bobot": {},
+    "kios": "Kios 1 (Warteg Bu Tini)"
+  },
+  {
+    "peran": "pembeli",
+    "nama": "cia",
+    "email": "abcd@ui.ac.id",
+    "npm": "0000000000",
+    "salt": "e567f4999041943b",
+    "hash": "5637b6d9409a8a122fbb70a8ffa870ee7eba435c11e0160c3151dd01a4b2a0fa",
+    "bobot": {}
+  }
+]

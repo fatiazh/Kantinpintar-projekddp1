@@ -1,6 +1,7 @@
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .venv/
 venv/
-data/users.json
-data/pesanan.json
+.env
+.streamlit/secrets.toml
