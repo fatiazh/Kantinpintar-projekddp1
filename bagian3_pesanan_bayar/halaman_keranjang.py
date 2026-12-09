@@ -5,8 +5,13 @@ Materi DDP 1: fungsi, dictionary (keranjang {id_menu: jumlah}), for loop, if/els
 import streamlit as st
 
 from bagian1_akun_data import config
-from bagian1_akun_data.tampilan import banner
+from bagian1_akun_data.tampilan import banner, esc
 from bagian1_akun_data.util import rupiah
+
+try:
+    from bagian3_pesanan_bayar.pembayaran_kios import ambil_info_bayar
+except ImportError:
+    ambil_info_bayar = None
 
 
 def _kios_sedang_buka(k, nama_kios):
@@ -25,6 +30,7 @@ def tampil(k):
 
     total = 0
     ada_kios_tutup = False
+    rincian_per_kios = {}
 
     for id_menu in list(keranjang):
         menu = k.katalog.cari_id(id_menu)
@@ -33,14 +39,17 @@ def tampil(k):
             continue
 
         qty = keranjang[id_menu]
-        total += menu.harga * qty
+        subtotal = menu.harga * qty
+        total += subtotal
+        rincian_per_kios[menu.kios] = rincian_per_kios.get(menu.kios, 0) + subtotal
+
         buka = _kios_sedang_buka(k, menu.kios)
         if not buka:
             ada_kios_tutup = True
 
         with st.container(border=True):
             st.markdown(f"**{menu.nama}**")
-            st.caption(f"{menu.kios} ({k.status_kios(menu.kios)}) | {rupiah(menu.harga)} x {qty} = {rupiah(menu.harga * qty)}")
+            st.caption(f"{menu.kios} ({k.status_kios(menu.kios)}) | {rupiah(menu.harga)} x {qty} = {rupiah(subtotal)}")
             if not buka:
                 st.error(f"{menu.kios} sedang TUTUP. Hapus item ini dari keranjang untuk melanjutkan.")
 
@@ -66,8 +75,23 @@ def tampil(k):
         ["qris", "tunai"],
         horizontal=True,
         key="po_metode",
-        format_func=lambda x: "QRIS" if x == "qris" else "Tunai (bayar di kasir)",
+        format_func=lambda x: "QRIS / GoPay Kios" if x == "qris" else "Tunai (bayar di kasir)",
     )
+
+    if metode == "qris" and rincian_per_kios:
+        with st.container(border=True):
+            st.markdown("**Tujuan Pembayaran QRIS / GoPay per Kios (Nominal Pas)**")
+            if len(rincian_per_kios) > 1:
+                st.caption(
+                    f"Pesanan dari {len(rincian_per_kios)} kios berbeda akan dibayar ke QRIS masing-masing kios di halaman Pesanan."
+                )
+            for nama_kios, sub_kios in rincian_per_kios.items():
+                info = ambil_info_bayar(k, nama_kios) if ambil_info_bayar else {}
+                nomor = info.get("gopay_nomor") or "QRIS Kios"
+                pemilik = info.get("gopay_nama") or nama_kios
+                st.markdown(
+                    f"- **{esc(nama_kios)}**: **{rupiah(sub_kios)}** → GoPay/QRIS `{esc(nomor)}` (a.n. {esc(pemilik)})"
+                )
 
     if st.button("Pesan sekarang (PO)", type="primary", disabled=ada_kios_tutup, key="po_pesan"):
         pesanan, error = k.manajer.buat(

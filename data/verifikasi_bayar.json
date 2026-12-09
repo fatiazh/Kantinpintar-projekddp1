@@ -1,0 +1,14 @@
+{
+  "PO-0002": {
+    "kode_ref": "KP-913",
+    "total_pas": 14000,
+    "nama_pengirim": "123",
+    "catatan_transfer": "KP-913 123",
+    "bukti_path": "",
+    "waktu_bayar": "21:34:17",
+    "rincian_kios": {
+      "Kios 1 (Warteg Bu Tini)": 14000
+    },
+    "status_verifikasi": "terverifikasi"
+  }
+}
