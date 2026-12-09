@@ -26,7 +26,11 @@ def tampil(auth):
         st.markdown(
             f"""
             <div class="kp-hero-login">
+<<<<<<< HEAD
                 <span class="kp-hero-pill">Pressto</span>
+=======
+                <span class="kp-hero-pill">pressto KAMPUS</span>
+>>>>>>> 2565190411a56054b873dd39daf92b048161dec4
                 <h1>Pesan makan tanpa antre panjang di jam istirahat.</h1>
                 <p>Satu pintu masuk untuk Mahasiswa dan Pemilik Kios. Cek jam buka kios secara langsung, acak menu lewat Gacha, dan chat penjual sebelum memesan.</p>
                 <div class="kp-hero-box">
