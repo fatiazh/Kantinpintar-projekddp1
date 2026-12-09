@@ -1,147 +1,123 @@
-"""halaman_gacha.py - Halaman Gacha Menu (filter, acak, porsi, Fix = masuk keranjang).   PIC: Orang 2
-
-Materi DDP 1: fungsi, dictionary (peta pilihan), if/else, OOP (memakai PengacakMenu),
-session_state untuk mengingat hasil, f-string.
-"""
+"""halaman_gacha.py - Gacha Rekomendasi Menu dengan Bagan Pilihan Visual.   PIC: Orang 2"""
+import random
 import streamlit as st
 
-from bagian1_akun_data.tampilan import esc, karcis
+from bagian1_akun_data.tampilan import banner, esc
 from bagian1_akun_data.util import rupiah
-from bagian2_menu_gacha.logika_gacha import PengacakMenu
-
-# dictionary: tulisan di layar -> nilai untuk filter (None = bebas)
-PILIHAN = {
-    "cuaca": {"Bebas": None, "Hujan": "hujan", "Panas": "panas"},
-    "kuah": {"Bebas": None, "Berkuah": True, "Tidak berkuah": False},
-    "rasa": {"Bebas": None, "Asin": "asin", "Manis": "manis"},
-    "porsi": {"Bebas": None, "Makanan berat": True, "Snack": False},
-    "pedas": {"Bebas": None, "Pedas": True, "Tidak pedas": False},
-    "karbo": {"Bebas": None, "Nasi": "nasi", "Non-nasi": "non-nasi"},
-    "suhu": {"Bebas": None, "Dingin": "dingin", "Hangat": "hangat"},
-    "kategori": {"Bebas": None, "Manis": "manis", "Segar/asam": "segar",
-                 "Kopi & susu": "kopi_susu", "Air mineral": "air"},
-}
 
 
-def _pilih(label, kunci):
-    """Kotak pilihan; kembalikan nilai yang dipetakan dari dictionary PILIHAN."""
-    return PILIHAN[kunci][st.selectbox(label, list(PILIHAN[kunci]), key=f"g_filter_{kunci}")]
-
-
-def _filter(jenis):
-    """Baca semua filter dari layar, kembalikan dictionary untuk PengacakMenu.saring()."""
-    filter_ = {"harga_maks": st.slider("Harga maksimal (Rp)", 3000, 25000, 25000, step=1000, key="g_harga")}
-    if jenis == "makanan":
-        kiri, kanan = st.columns(2)
-        with kiri:
-            filter_["cuaca"] = _pilih("Cuaca", "cuaca")
-            filter_["berkuah"] = _pilih("Kuah", "kuah")
-            filter_["rasa"] = _pilih("Rasa", "rasa")
-        with kanan:
-            filter_["berat"] = _pilih("Porsi makanan", "porsi")
-            filter_["pedas"] = _pilih("Kepedasan", "pedas")
-            filter_["karbo"] = _pilih("Karbohidrat", "karbo")
-        if st.checkbox("Hanya yang cepat saji", key="g_cepat"):
-            filter_["cepat_saji"] = True
-    else:
-        kiri, kanan = st.columns(2)
-        with kiri:
-            filter_["suhu"] = _pilih("Suhu", "suhu")
-        with kanan:
-            filter_["kategori_minum"] = _pilih("Jenis", "kategori")
-    return filter_
+def _skor_item(user, item):
+    bobot = getattr(user, "bobot", {}) or {}
+    skor = 1.0
+    for tag in item.label():
+        skor += bobot.get(tag, 0.0) * 0.25
+    return max(0.15, skor)
 
 
 def tampil(k):
-    st.header("Gacha Menu")
-    s = st.session_state
-    if "g_pengacak" not in s:                                  # pertama kali membuka halaman
-        s.update(g_pengacak=PengacakMenu(k.user.bobot), g_hasil=None, g_minuman=None,
-                 g_fix=False, g_tanda=None, g_porsi=1)
-    pengacak = s["g_pengacak"]
+    banner(
+        "Gacha Menu Kantin",
+        "Bingung mau makan atau minum apa? Pilih bagan kategori di bawah dan biarkan sistem memilihkan untukmu!",
+        "Mahasiswa",
+    )
 
-    jenis = st.radio("Mau cari apa?", ["makanan", "minuman"], horizontal=True,
-                     format_func=str.capitalize, key="g_jenis")
-    filter_ = _filter(jenis)
-    kandidat = PengacakMenu.saring(k.katalog.menu, jenis, **filter_)
-    st.caption(f"{len(kandidat)} menu cocok dengan filter")
+    if "gacha_jenis" not in st.session_state:
+        st.session_state["gacha_jenis"] = "semua"
+    jenis_pilih = st.session_state["gacha_jenis"]
 
-    tanda = (jenis, str(sorted(filter_.items())))              # filter berubah -> mulai sesi baru
-    if s["g_tanda"] != tanda:
-        pengacak.reset_sesi()
-        s.update(g_tanda=tanda, g_hasil=None, g_minuman=None, g_fix=False, g_porsi=1)
+    opsi_bagan = [
+        ("semua", "🎲", "Acak Semua", "Makanan atau minuman bebas", "kp-bagan-aktif-semua"),
+        ("makanan", "🍛", "Khusus Makanan", "Nasi, mie, ayam, & camilan", "kp-bagan-aktif-makan"),
+        ("minuman", "🥤", "Khusus Minuman", "Es segar, kopi susu, & jus", "kp-bagan-aktif-minum"),
+    ]
 
-    if len(kandidat) == 0:
-        st.warning("Tidak ada menu yang cocok. Coba longgarkan filter.")
-        return
-    if st.button("Acak lagi" if s["g_hasil"] is not None else "Acak!", type="primary", key="g_acak"):
-        item, direset = pengacak.acak(kandidat)
-        if direset:
-            st.toast("Semua pilihan sudah tampil, mengulang dari awal.")
-        s.update(g_hasil=item.id, g_minuman=None, g_fix=False, g_porsi=1)
-
-    hasil = k.katalog.cari_id(s["g_hasil"]) if s["g_hasil"] is not None else None
-    if hasil is None:
-        return
-    _kartu_hasil(k, hasil, pengacak, filter_)
-
-
-def _kartu_hasil(k, hasil, pengacak, filter_):
-    s = st.session_state
-    with st.container(border=True):
-        st.markdown(
-            f"""
-            <div class="kp-card">
-                <span class="kp-badge-biru">{esc(hasil.kios)}</span>
-                <h4 style="margin:0.35rem 0;">{esc(hasil.nama)}</h4>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.write(" - ".join(esc(item) for item in hasil.label()))
-        st.caption(esc(k.info_kios(hasil.kios)))
-        karcis("Harga", rupiah(hasil.harga))
-        porsi = st.number_input("Mau berapa porsi?", min_value=1, max_value=20, step=1,
-                                key="g_porsi", disabled=s["g_fix"])
-        if s["g_fix"]:
-            st.success(f"Sip! {porsi} porsi sudah masuk keranjang.")
-            if st.button("Lihat keranjang", type="primary", key="g_lihat"):
-                k.pindah_halaman("keranjang")
-        else:
-            kiri, kanan = st.columns(2)
-            if kiri.button("Fix makan ini!", type="primary", key="g_fix_btn"):
-                pengacak.fix(hasil, k.katalog.menu)                    # bobot menu ini turun
-                k.auth.simpan_bobot(k.user.email, pengacak.bobot)
-                k.user.bobot = dict(pengacak.bobot)
-                k.tambah_ke_keranjang(hasil, int(porsi))               # fix = langsung masuk keranjang
-                s["g_fix"] = True
+    cols = st.columns(3)
+    for idx, (kode, ikon, judul, desk, kelas_aktif) in enumerate(opsi_bagan):
+        aktif = jenis_pilih == kode
+        kelas_card = f"kp-bagan-card {kelas_aktif}" if aktif else "kp-bagan-card"
+        with cols[idx]:
+            st.markdown(
+                f"""
+                <div class="{kelas_card}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="kp-bagan-icon">{ikon}</span>
+                        <span class="kp-badge-kuning">{'TERPILIH' if aktif else 'PILIH'}</span>
+                    </div>
+                    <div style="font-size:1.08rem;font-weight:800;margin-top:0.45rem;">{judul}</div>
+                    <div style="font-size:0.8rem;opacity:0.86;">{desk}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            if st.button(
+                f"Pilih {judul}",
+                type="primary" if aktif else "secondary",
+                key=f"gacha_bagan_{kode}",
+            ):
+                st.session_state["gacha_jenis"] = kode
                 st.rerun()
-            if kanan.button("Tambah ke keranjang", key="g_tambah"):
-                k.tambah_ke_keranjang(hasil, int(porsi))
 
-    if hasil.jenis == "makanan":                                       # kombo minuman
-        if st.button("Sekalian acak minumannya?", key="g_kombo"):
-            daftar = PengacakMenu.saring(k.katalog.menu, "minuman")
-            minuman, _ = PengacakMenu(pengacak.bobot).acak(daftar)
-            s["g_minuman"] = minuman.id if minuman is not None else None
-        minuman = k.katalog.cari_id(s["g_minuman"]) if s["g_minuman"] is not None else None
-        if minuman is not None:
-            total = (hasil.harga + minuman.harga) * int(porsi)
+    c_budget, c_buka = st.columns([2, 1])
+    maks_harga = c_budget.slider(
+        "Batas maksimal harga (Rp)", min_value=5000, max_value=50000, value=25000, step=1000, key="gacha_budget"
+    )
+    hanya_buka = c_buka.checkbox("Hanya kios yang sedang buka", value=True, key="gacha_buka")
+
+    kandidat = []
+    for m in k.katalog.menu:
+        if not m.tersedia or m.harga > maks_harga:
+            continue
+        if jenis_pilih != "semua" and m.jenis != jenis_pilih:
+            continue
+        if hanya_buka and not k.kios_buka(m.kios):
+            continue
+        kandidat.append(m)
+
+    if st.button(f"Putar Gacha Sekarang ({len(kandidat)} kandidat)", type="primary", key="btn_putar_gacha"):
+        if not kandidat:
+            st.warning("Tidak ada menu yang memenuhi kriteria. Coba naikkan batas harga atau ubah kategori.")
+        else:
+            bobot_list = [_skor_item(k.user, m) for m in kandidat]
+            terpilih = random.choices(kandidat, weights=bobot_list, k=1)[0]
+            st.session_state["gacha_hasil_id"] = terpilih.id
+            st.rerun()
+
+    hasil_id = st.session_state.get("gacha_hasil_id")
+    if hasil_id is not None:
+        item = k.katalog.cari_id(hasil_id)
+        if item is not None:
+            buka = k.kios_buka(item.kios)
+            ikon = "🍛" if item.jenis == "makanan" else "🥤"
+            kelas_cover = "kp-menu-cover-makan" if item.jenis == "makanan" else "kp-menu-cover-minum"
             with st.container(border=True):
                 st.markdown(
                     f"""
-                    <div class="kp-card">
-                        <span class="kp-badge-biru">{esc(minuman.kios)}</span>
-                        <h5 style="margin:0.35rem 0;">{esc(minuman.nama)}</h5>
+                    <div class="{kelas_cover}">
+                        <div>
+                            <span class="kp-badge-merah">REKOMENDASI GACHA</span>
+                            <div style="font-size:1.35rem;font-weight:800;margin-top:0.35rem;">{esc(item.nama)}</div>
+                            <div style="font-size:0.85rem;font-weight:600;color:#334155;">{esc(item.kios)} &bull; {rupiah(item.harga)}</div>
+                        </div>
+                        <div class="kp-menu-emoji" style="font-size:2.8rem;">{ikon}</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
-                karcis(f"Total paket {int(porsi)} porsi", rupiah(total))
-                st.caption("Masih masuk budget" if total <= filter_["harga_maks"] * int(porsi)
-                           else "Sedikit melewati budget")
-                if st.button("Tambah minuman ke keranjang" if s["g_fix"] else "Tambah paket ke keranjang",
-                             key="g_paket"):
-                    if not s["g_fix"]:
-                        k.tambah_ke_keranjang(hasil, int(porsi))
-                    k.tambah_ke_keranjang(minuman, int(porsi))
+                st.caption("Tag menu: " + (" • ".join(item.label()) if item.label() else "Menu spesial kantin"))
+
+                b1, b2, b3 = st.columns([1.6, 1, 1])
+                if buka:
+                    if b1.button("+ Pre-Order Menu Ini", type="primary", key="gacha_po_hasil"):
+                        k.tambah_ke_keranjang(item, 1)
+                else:
+                    b1.button("Kios Sedang Tutup", disabled=True, key="gacha_tutup_hasil")
+
+                if b2.button("Suka (+Bobot)", type="secondary", key="gacha_suka"):
+                    if hasattr(k.user, "tambah_bobot"):
+                        k.user.tambah_bobot(item.label(), 0.5)
+                    st.toast("Preferensi disimpan! Menu serupa akan lebih sering muncul.")
+
+                if b3.button("Kurang Cocok", type="secondary", key="gacha_tidak"):
+                    if hasattr(k.user, "tambah_bobot"):
+                        k.user.tambah_bobot(item.label(), -0.5)
+                    st.toast("Dicatat! Sistem akan mengurangi rekomendasi serupa.")
