@@ -1,4 +1,4 @@
-"""app.py - Pintu masuk aplikasi web Kantin Pintar.   PIC: Orang 1
+"""app.py - Pintu masuk aplikasi web pressto.   PIC: Orang 1
 
 Jalankan:  streamlit run app.py
 
@@ -95,7 +95,7 @@ def daftar_halaman(user):
 
 user = st.session_state.get("user")
 st.set_page_config(
-    page_title="Kantin Pintar",
+    page_title="pressto",
     page_icon="🍽️",
     layout="wide",
     initial_sidebar_state="auto",
@@ -122,7 +122,7 @@ with st.sidebar:
     st.markdown(
         """
         <div style="padding: 0.4rem 0.2rem 0.9rem 0.2rem; border-bottom: 1px solid #E2E8F0; margin-bottom: 0.8rem;">
-            <div style="font-size: 1.25rem; font-weight: 800; color: #1E3A8A;">Kantin Pintar</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: #1E3A8A;">pressto</div>
             <div style="font-size: 0.78rem; color: #64748B;">Sistem Pre-Order Kuliner Kampus</div>
         </div>
         """,

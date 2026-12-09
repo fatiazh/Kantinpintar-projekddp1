@@ -1,4 +1,4 @@
-# Kantin Pintar (versi web, Python + Streamlit)
+# pressto (versi web, Python + Streamlit)
 
 Website kantin kampus: Gacha Menu, Menu, Kios (jam buka + antrean), Pre-Order, bayar QRIS/tunai, dashboard pemilik kantin.
 Bisa dibuka dari HP maupun laptop.

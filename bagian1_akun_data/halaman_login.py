@@ -26,7 +26,7 @@ def tampil(auth):
         st.markdown(
             f"""
             <div class="kp-hero-login">
-                <span class="kp-hero-pill">KANTIN PINTAR KAMPUS</span>
+                <span class="kp-hero-pill">pressto KAMPUS</span>
                 <h1>Pesan makan tanpa antre panjang di jam istirahat.</h1>
                 <p>Satu pintu masuk untuk Mahasiswa dan Pemilik Kios. Cek jam buka kios secara langsung, acak menu lewat Gacha, dan chat penjual sebelum memesan.</p>
                 <div class="kp-hero-box">
@@ -52,7 +52,7 @@ def tampil(auth):
                 with st.form("form_masuk"):
                     identitas = st.text_input("Email atau NPM (10 digit)", key="login_id")
                     password = st.text_input("Password", type="password", key="login_pw")
-                    kirim = st.form_submit_button("Masuk ke Kantin Pintar", type="primary")
+                    kirim = st.form_submit_button("Masuk ke Pressto", type="primary")
                 if kirim:
                     user = auth.login(identitas, password)
                     if user is None:
@@ -60,7 +60,11 @@ def tampil(auth):
                     else:
                         st.session_state["user"] = user
                         st.rerun()
-                st.caption("Akun pengelola demo: penjual@kantin.local / kantin123")
+                st.info(
+                    "**Akun Demo Siap Pakai:**\n"
+                    "- **Penjual:** `penjual@kantin.local` | Password: kantin123\n"
+                    "- **Mahasiswa:** `abcd@ui.ac.id` | Password: 123456\n"
+                )
 
             with tab_mhs:
                 nama_mhs = st.text_input("Nama lengkap", key="mhs_nama")

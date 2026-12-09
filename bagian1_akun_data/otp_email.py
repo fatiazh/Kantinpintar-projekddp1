@@ -31,12 +31,12 @@ class PengelolaOTP:
             return True, f"[Mode Simulasi] Kode verifikasi untuk {email_bersih}: {kode}"
 
         pesan = EmailMessage()
-        pesan["Subject"] = "Kode Verifikasi Akun - Kantin Pintar"
+        pesan["Subject"] = "Kode Verifikasi Akun - pressto"
         pesan["From"] = pengirim
         pesan["To"] = email_bersih
         pesan.set_content(
             f"Halo {nama or 'Pengguna'},\n\n"
-            f"Kode verifikasi pendaftaran Kantin Pintar kamu: {kode}\n"
+            f"Kode verifikasi pendaftaran pressto kamu: {kode}\n"
             f"Kode berlaku selama 5 menit."
         )
         try:
