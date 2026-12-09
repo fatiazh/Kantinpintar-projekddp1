@@ -98,7 +98,7 @@ st.set_page_config(
     page_title="Kantin Pintar",
     page_icon="🍽️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 pasang_tema()
 
