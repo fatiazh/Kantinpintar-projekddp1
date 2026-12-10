@@ -1,4 +1,4 @@
-"""model_menu.py - Kelas MenuItem dan Kios (termasuk JAM BUKA).   PIC: Orang 2
+"""model_menu.py - Kelas MenuItem dan Kios (termasuk JAM BUKA & metadata QRIS/GoPay).   PIC: Orang 2
 
 Materi DDP 1: OOP (class, __init__, method, @classmethod, __str__),
 if/else, list, try/except (ValueError), string split & format, modul datetime.
@@ -87,12 +87,20 @@ class MenuItem:
 
 
 class Kios:
-    """Satu kios di kantin: punya jam buka & jam tutup."""
+    """Satu kios di kantin: punya jam buka, jam tutup, & metadata pembayaran (QRIS/GoPay)."""
 
-    def __init__(self, nama, buka="07:00", tutup="16:00"):
+    def __init__(self, nama, buka="07:00", tutup="16:00", ekstra=None):
         self.nama = nama
         self.buka = buka
         self.tutup = tutup
+        ekstra = ekstra or {}
+        self.ekstra = {
+            k: v for k, v in ekstra.items()
+            if k not in ("buka", "tutup")
+        }
+        self.gopay_nomor = str(self.ekstra.get("gopay_nomor", "") or "")
+        self.gopay_nama = str(self.ekstra.get("gopay_nama", "") or "")
+        self.qris_path = str(self.ekstra.get("qris_path", "") or "")
 
     def set_jam(self, buka, tutup):
         """Ubah jam buka/tutup. ValueError kalau format salah atau tutup <= buka."""
@@ -112,4 +120,13 @@ class Kios:
         return f"{self.buka}-{self.tutup}"
 
     def ke_dict(self):
-        return {"buka": self.buka, "tutup": self.tutup}
+        data = dict(self.ekstra)
+        data["buka"] = self.buka
+        data["tutup"] = self.tutup
+        if self.gopay_nomor or "gopay_nomor" in data:
+            data["gopay_nomor"] = self.gopay_nomor
+        if self.gopay_nama or "gopay_nama" in data:
+            data["gopay_nama"] = self.gopay_nama
+        if self.qris_path or "qris_path" in data:
+            data["qris_path"] = self.qris_path
+        return data

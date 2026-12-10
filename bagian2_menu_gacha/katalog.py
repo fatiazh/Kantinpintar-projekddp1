@@ -18,15 +18,38 @@ class KatalogMenu:
     def muat(self):
         self.menu = [MenuItem.dari_baris(b) for b in penyimpanan.muat_menu_mentah()]
         self.kios = {}
-        for nama, jam in penyimpanan.muat_kios_mentah().items():
-            self.kios[nama] = Kios(nama, jam.get("buka", "07:00"), jam.get("tutup", "16:00"))
+        for nama, info in penyimpanan.muat_kios_mentah().items():
+            if not isinstance(info, dict):
+                info = {}
+            self.kios[nama] = Kios(
+                nama,
+                info.get("buka", "07:00"),
+                info.get("tutup", "16:00"),
+                ekstra=info,
+            )
         for item in self.menu:                 # kios yang belum punya jam -> pakai jam bawaan
             if item.kios not in self.kios:
                 self.kios[item.kios] = Kios(item.kios)
 
     def simpan(self):
         penyimpanan.simpan_menu_mentah([m.ke_baris() for m in self.menu])
-        penyimpanan.simpan_kios_mentah({n: k.ke_dict() for n, k in self.kios.items()})
+        data_disk = penyimpanan.muat_kios_mentah()
+        gabungan = {}
+        for nama, kios in self.kios.items():
+            lama = data_disk.get(nama, {})
+            if not isinstance(lama, dict):
+                lama = {}
+            # Pertahankan field pembayaran terbaru dari disk (qris_path, gopay_nomor, gopay_nama, dll.)
+            entri = dict(kios.ekstra)
+            entri.update({k: v for k, v in lama.items() if k not in ("buka", "tutup")})
+            entri["buka"] = kios.buka
+            entri["tutup"] = kios.tutup
+            kios.ekstra = {k: v for k, v in entri.items() if k not in ("buka", "tutup")}
+            kios.gopay_nomor = str(entri.get("gopay_nomor", "") or "")
+            kios.gopay_nama = str(entri.get("gopay_nama", "") or "")
+            kios.qris_path = str(entri.get("qris_path", "") or "")
+            gabungan[nama] = entri
+        penyimpanan.simpan_kios_mentah(gabungan)
 
     # ---- pencarian ----
     def cari_id(self, id_menu):

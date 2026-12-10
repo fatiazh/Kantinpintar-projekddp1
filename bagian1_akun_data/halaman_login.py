@@ -1,12 +1,12 @@
-"""halaman_login.py - Halaman masuk & daftar.   PIC: Orang 1
+"""halaman_login.py - Laman awal modern, login terpadu, & pendaftaran ber-OTP.   PIC: Orang 1
 
 Materi DDP 1: fungsi, if/else, form Streamlit, session_state (penyimpan sementara).
 """
-"""halaman_login.py - Laman awal modern, login terpadu, & pendaftaran ber-OTP.   PIC: Orang 1"""
 import streamlit as st  # type: ignore[import-not-found]
 
 from bagian1_akun_data.otp_email import PengelolaOTP
 from bagian1_akun_data.tampilan import esc
+from bagian1_akun_data.util import logo_html
 from bagian2_menu_gacha.katalog import KatalogMenu
 from bagian2_menu_gacha.model_menu import Kios
 
@@ -26,11 +26,7 @@ def tampil(auth):
         st.markdown(
             f"""
             <div class="kp-hero-login">
-<<<<<<< HEAD
-                <span class="kp-hero-pill">Pressto</span>
-=======
-                <span class="kp-hero-pill">pressto KAMPUS</span>
->>>>>>> 2565190411a56054b873dd39daf92b048161dec4
+                {logo_html(tinggi=100, latar_putih=True)}
                 <h1>Pesan makan tanpa antre panjang di jam istirahat.</h1>
                 <p>Satu pintu masuk untuk Mahasiswa dan Pemilik Kios. Cek jam buka kios secara langsung, acak menu lewat Gacha, dan chat penjual sebelum memesan.</p>
                 <div class="kp-hero-box">
@@ -65,9 +61,9 @@ def tampil(auth):
                         st.session_state["user"] = user
                         st.rerun()
                 st.caption(
-                           "**Akun Demo Siap Pakai:**\n"
-                           "- **Penjual:** `penjual@kantin.local` | Password: `kantin123`\n"
-                           "- **Mahasiswa:** `mahasiswa@ui.ac.id` | Password: `mahasiswa123`"       
+                    "**Akun Demo Siap Pakai:**\n"
+                    "- **Penjual:** `penjual@kantin.local` | Password: `kantin123`\n"
+                    "- **Mahasiswa:** `mahasiswa@ui.ac.id` | Password: `mahasiswa123`"
                 )
 
             with tab_mhs:

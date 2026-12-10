@@ -12,6 +12,7 @@ import streamlit as st
 from bagian1_akun_data import halaman_kelola, halaman_login, notifikasi
 from bagian1_akun_data.autentikasi import Autentikasi
 from bagian1_akun_data.tampilan import esc, pasang_tema
+from bagian1_akun_data.util import logo_html
 from bagian2_menu_gacha import halaman_gacha, halaman_katalog, halaman_kios
 from bagian2_menu_gacha.katalog import KatalogMenu
 from bagian3_pesanan_bayar import (
@@ -120,10 +121,10 @@ pilihan = st.session_state["halaman"]
 # ---- SIDEBAR NAVIGASI MODEL TAB (TANPA POIN-POIN RADIO) ----
 with st.sidebar:
     st.markdown(
-        """
+        f"""
         <div style="padding: 0.4rem 0.2rem 0.9rem 0.2rem; border-bottom: 1px solid #E2E8F0; margin-bottom: 0.8rem;">
-            <div style="font-size: 1.25rem; font-weight: 800; color: #1E3A8A;">Pressto</div>
-            <div style="font-size: 0.78rem; color: #64748B;">Sistem Pre-Order Kuliner Kampus</div>
+            {logo_html(tinggi=84)}
+            <div style="font-size: 0.78rem; color: #64748B; margin-top: 0.4rem;">Sistem Pre-Order Kuliner Kampus</div>
         </div>
         """,
         unsafe_allow_html=True,

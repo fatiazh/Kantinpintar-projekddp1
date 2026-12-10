@@ -5,8 +5,8 @@ for loop, if/elif/else, list, dictionary, tuple (return ganda), validasi input.
 Setiap operasi: baca file -> ubah -> simpan file (jadi dua jendela aplikasi di komputer
 yang sama saling melihat perubahan).
 
-Notifikasi = daftar {"untuk": "penjual" / email_pembeli, "teks": "..."} di file pesanan.
-Notifikasi "diambil" (dibaca lalu dihapus) oleh aplikasi yang sedang terbuka.
+Notifikasi = daftar {"untuk": "penjual" / email_pembeli, "kios": [...], "teks": "..."} di file pesanan.
+Notifikasi "diambil" (dibaca lalu dihapus untuk penerima terkait) oleh aplikasi yang sedang terbuka.
 """
 from bagian1_akun_data import penyimpanan
 from bagian1_akun_data.util import rupiah
@@ -21,6 +21,16 @@ class ManajerPesanan:
 
     def _simpan(self, daftar, notif):
         penyimpanan.simpan_pesanan_file({"pesanan": [p.ke_dict() for p in daftar], "notif": notif})
+
+    @staticmethod
+    def _tambah_notif_penjual(notif, pesanan, teks):
+        """Tambahkan 1 entri notifikasi penjual yang ditarget ke kios-kios dalam pesanan."""
+        kios_target = sorted(k.strip() for k in pesanan.kios_terlibat() if (k or "").strip())
+        notif.append({
+            "untuk": "penjual",
+            "kios": kios_target,
+            "teks": teks,
+        })
 
     def semua(self):
         """Semua pesanan, TERBARU di atas."""
@@ -73,11 +83,12 @@ class ManajerPesanan:
             items, metode, slot, catatan.strip(),
         )
         daftar.append(pesanan)
-        notif.append({
-            "untuk": "penjual",
-            "teks": f"Pesanan baru {pesanan.id} dari {user.nama} ({user.npm}) - "
-                    f"{rupiah(pesanan.total())} via {metode.upper()}",
-        })
+        self._tambah_notif_penjual(
+            notif,
+            pesanan,
+            f"Pesanan baru {pesanan.id} dari {user.nama} ({user.npm}) - "
+            f"{rupiah(pesanan.total())} via {metode.upper()}",
+        )
         self._simpan(daftar, notif)
         return pesanan, ""
 
@@ -96,16 +107,17 @@ class ManajerPesanan:
         return False, "Pesanan tidak ditemukan."
 
     def tandai_sudah_bayar(self, id_pesanan):
-        """Pembeli menekan 'Saya sudah bayar' (QRIS) -> penjual mendapat notifikasi."""
+        """Pembeli menekan 'Saya sudah bayar' (QRIS) -> penjual kios terkait mendapat notifikasi."""
         def aksi(p, notif):
             if p.metode != "qris" or p.bayar != "belum" or p.status == "dibatalkan":
                 return False, "Pesanan ini tidak bisa ditandai sudah bayar."
             p.bayar = "tunggu"
-            notif.append({
-                "untuk": "penjual",
-                "teks": f"{p.nama} ({p.npm}) SUDAH BAYAR QRIS {p.id} - "
-                        f"{rupiah(p.total())}. Cek & konfirmasi!",
-            })
+            self._tambah_notif_penjual(
+                notif,
+                p,
+                f"{p.nama} ({p.npm}) SUDAH BAYAR QRIS {p.id} - "
+                f"{rupiah(p.total())}. Cek & konfirmasi!",
+            )
             return True, "Menunggu konfirmasi penjual."
         return self._ubah(id_pesanan, aksi)
 
@@ -141,24 +153,59 @@ class ManajerPesanan:
                 return False, "Sudah diproses/dibayar. Hubungi penjual untuk membatalkan."
             p.status = "dibatalkan"
             if oleh == "pembeli":
-                notif.append({"untuk": "penjual", "teks": f"{p.nama} membatalkan {p.id}."})
+                self._tambah_notif_penjual(notif, p, f"{p.nama} membatalkan {p.id}.")
             else:
                 notif.append({"untuk": p.email, "teks": f"Pesanan {p.id} dibatalkan oleh penjual."})
             return True, f"{p.id} dibatalkan."
         return self._ubah(id_pesanan, aksi, user=user if oleh == "penjual" else None)
 
     # ---- notifikasi ----
-    def ambil_notif(self, peran, email=None):
-        """Ambil lalu hapus notifikasi milik 'penjual' atau pembeli ber-email `email`."""
+    def ambil_notif(self, peran, email=None, kios=""):
+        """Ambil lalu hapus notifikasi milik penjual (terisolasi per kios) atau pembeli."""
         daftar, notif = self._muat()
-        tujuan = "penjual" if peran == "penjual" else email
+        email_bersih = (email or "").strip().lower()
+        kios_bersih = (kios or "").strip().lower()
+
         milik, sisa = [], []
+        berubah = False
+
         for n in notif:
-            if n["untuk"] == tujuan:
-                milik.append(n["teks"])
+            if peran == "penjual":
+                if n.get("untuk") != "penjual":
+                    sisa.append(n)
+                    continue
+
+                target_raw = n.get("kios")
+                if isinstance(target_raw, list):
+                    daftar_kios = [str(k).strip() for k in target_raw if str(k).strip()]
+                elif isinstance(target_raw, str) and target_raw.strip():
+                    daftar_kios = [target_raw.strip()]
+                else:
+                    daftar_kios = []
+
+                if kios_bersih == "" or not daftar_kios:
+                    milik.append(n["teks"])
+                    berubah = True
+                else:
+                    cocok = any(k.lower() == kios_bersih for k in daftar_kios)
+                    if cocok:
+                        milik.append(n["teks"])
+                        berubah = True
+                        sisa_kios = [k for k in daftar_kios if k.lower() != kios_bersih]
+                        if sisa_kios:
+                            salinan = dict(n)
+                            salinan["kios"] = sisa_kios
+                            sisa.append(salinan)
+                    else:
+                        sisa.append(n)
             else:
-                sisa.append(n)
-        if milik:
+                if email_bersih != "" and (n.get("untuk") or "").strip().lower() == email_bersih:
+                    milik.append(n["teks"])
+                    berubah = True
+                else:
+                    sisa.append(n)
+
+        if berubah:
             self._simpan(daftar, sisa)
         return milik
 

@@ -65,7 +65,7 @@ class Penjual(Pengguna):
     def __init__(self, nama, email, npm, salt, hash_pw, bobot=None, kios=""):
         super().__init__(nama, email, npm, salt, hash_pw, bobot)
         kios_bersih = (kios or "").strip()
-        email_default = getattr(config, "PENJUAL_EMAIL", "penjual@kantin.local").strip().lower()
+        email_default = getattr(config, "EMAIL_PENJUAL", "penjual@kantin.local").strip().lower()
         if kios_bersih == "" and email.strip().lower() == email_default:
             kios_bersih = "Kios 1 (Warteg Bu Tini)"
         self.kios = kios_bersih

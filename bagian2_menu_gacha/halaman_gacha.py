@@ -10,8 +10,18 @@ def _skor_item(user, item):
     bobot = getattr(user, "bobot", {}) or {}
     skor = 1.0
     for tag in item.label():
-        skor += bobot.get(tag, 0.0) * 0.25
+        nilai = bobot.get(tag, 0.0)
+        if isinstance(nilai, (int, float)):
+            skor += nilai * 0.25
     return max(0.15, skor)
+
+
+def _simpan_preferensi(k, item, delta, pesan_sukses):
+    if hasattr(k.user, "tambah_bobot"):
+        k.user.tambah_bobot(item.label(), delta)
+        k.auth.simpan_bobot(k.user.email, k.user.bobot)
+        st.session_state["user"] = k.user
+    st.toast(pesan_sukses)
 
 
 def tampil(k):
@@ -23,6 +33,8 @@ def tampil(k):
 
     if "gacha_jenis" not in st.session_state:
         st.session_state["gacha_jenis"] = "semua"
+    if "gacha_sudah_muncul" not in st.session_state:
+        st.session_state["gacha_sudah_muncul"] = []
     jenis_pilih = st.session_state["gacha_jenis"]
 
     opsi_bagan = [
@@ -55,6 +67,7 @@ def tampil(k):
                 key=f"gacha_bagan_{kode}",
             ):
                 st.session_state["gacha_jenis"] = kode
+                st.session_state["gacha_sudah_muncul"] = []
                 st.rerun()
 
     c_budget, c_buka = st.columns([2, 1])
@@ -77,8 +90,17 @@ def tampil(k):
         if not kandidat:
             st.warning("Tidak ada menu yang memenuhi kriteria. Coba naikkan batas harga atau ubah kategori.")
         else:
-            bobot_list = [_skor_item(k.user, m) for m in kandidat]
-            terpilih = random.choices(kandidat, weights=bobot_list, k=1)[0]
+            sudah_muncul = st.session_state["gacha_sudah_muncul"]
+            sisa = [m for m in kandidat if m.id not in sudah_muncul]
+            if not sisa:
+                sudah_muncul = []
+                sisa = list(kandidat)
+                st.toast("Semua kandidat sudah muncul, putaran gacha di-reset!")
+
+            bobot_list = [_skor_item(k.user, m) for m in sisa]
+            terpilih = random.choices(sisa, weights=bobot_list, k=1)[0]
+            sudah_muncul.append(terpilih.id)
+            st.session_state["gacha_sudah_muncul"] = sudah_muncul
             st.session_state["gacha_hasil_id"] = terpilih.id
             st.rerun()
 
@@ -113,11 +135,13 @@ def tampil(k):
                     b1.button("Kios Sedang Tutup", disabled=True, key="gacha_tutup_hasil")
 
                 if b2.button("Suka (+Bobot)", type="secondary", key="gacha_suka"):
-                    if hasattr(k.user, "tambah_bobot"):
-                        k.user.tambah_bobot(item.label(), 0.5)
-                    st.toast("Preferensi disimpan! Menu serupa akan lebih sering muncul.")
+                    _simpan_preferensi(
+                        k, item, 0.5,
+                        "Preferensi disimpan! Menu serupa akan lebih sering muncul.",
+                    )
 
                 if b3.button("Kurang Cocok", type="secondary", key="gacha_tidak"):
-                    if hasattr(k.user, "tambah_bobot"):
-                        k.user.tambah_bobot(item.label(), -0.5)
-                    st.toast("Dicatat! Sistem akan mengurangi rekomendasi serupa.")
+                    _simpan_preferensi(
+                        k, item, -0.5,
+                        "Dicatat! Sistem akan mengurangi rekomendasi serupa.",
+                    )
